@@ -1,180 +1,137 @@
-# Frontend Guideline Document
+# Frontend Guideline Document for roblox-modern-gui-hub
 
-This document explains, in simple terms, how the frontend of the `codeguide-starter` project is structured, styled, and built. Anyone—technical or not—can read this and understand which tools are used, how components fit together, and what practices keep the app fast, reliable, and easy to maintain.
+This document outlines how the frontend of **roblox-modern-gui-hub** is built, styled, and maintained. It’s written in everyday language so anyone—even without a background in web development—can understand how everything fits together.
 
 ---
 
 ## 1. Frontend Architecture
 
-**Core Frameworks and Libraries**
-- **Next.js (App Router)**: A React-based framework that provides file-based routing, server-side rendering (SSR), static site generation (SSG), and built-in API endpoints all in one project.
-- **React 18**: The library for building user interfaces using components and hooks.
-- **TypeScript**: A superset of JavaScript that adds static types, helping catch errors early and making the code easier to understand and refactor.
+### Overall Structure and Frameworks
+- **Next.js (App Router):** We use Next.js 13’s App Router to map folders and files directly to URL routes. For example, `app/sign-in/page.tsx` becomes `/sign-in` in your browser.
+- **React & TypeScript:** All UI code is written in React with TypeScript (`.tsx` and `.ts` files). TypeScript helps catch mistakes early and makes the code more maintainable.
+- **API Routes Co-located:** Backend logic for authentication lives under `app/api/auth/route.ts`. These are Next.js API Routes, so frontend and backend share the same repository.
 
-**How It’s Organized**
-- The `app/` folder holds all pages and layouts. Each URL path corresponds to a folder:
-  - `/app/sign-in` and `/app/sign-up` for authentication pages.
-  - `/app/dashboard` for the protected user area.
-  - API routes live under `/app/api/auth/route.ts`.
-- Each route folder contains:
-  - `page.tsx` (the UI for that page)
-  - `layout.tsx` (wrapping structure, like headers or sidebars)
-  - Styles (e.g., `theme.css` in the dashboard).
-
-**Why This Works**
-- **Scalability**: Adding new pages or features means creating new folders with their own layouts and pages. You don’t have to touch a central router file.
-- **Maintainability**: Code is separated by feature. Backend logic (API routes) lives alongside the frontend code for that feature, reducing context-switching.
-- **Performance**: Next.js pre-renders pages where possible and splits code by route, so users download only what’s needed.
+### Scalability, Maintainability, and Performance
+- **Modular Design:** Breaking the app into pages and components keeps each file focused and easy to work on.
+- **Type Safety:** Using TypeScript across UI and API code reduces runtime errors and speeds up onboarding for new developers.
+- **File-Based Routing:** Adding a new page is as simple as creating a new folder and `page.tsx` file under `app/`. No extra configuration needed.
 
 ---
 
 ## 2. Design Principles
 
-1. **Usability**: Forms give instant feedback. Buttons and links are clearly labeled.
-2. **Accessibility**: Semantic HTML, proper color contrast, and focus outlines ensure people using screen readers or keyboards can navigate easily.
-3. **Responsiveness**: Layouts adapt from mobile (320px) up to large desktop screens. CSS media queries ensure content resizes and stacks neatly.
-4. **Consistency**: Shared global layout and styling mean pages look and feel like part of the same app.
+### Key Principles
+1. **Usability:** Keep forms and navigation simple. Labels, buttons, and inputs follow a clear, predictable layout.
+2. **Accessibility:** Use semantic HTML (e.g., `<header>`, `<nav>`, `<main>`). Add `aria-*` attributes where needed, ensure color contrast meets WCAG guidelines, and support keyboard navigation.
+3. **Responsiveness:** Design mobile-first. Use CSS Flexbox and Grid to adapt layouts from narrow (phone) to wide (desktop) screens.
+4. **Consistency:** Stick to the same patterns—buttons behave the same everywhere, form fields look the same, and hover states are predictable.
 
-**How We Apply Them**
-- Form fields use `aria-*` attributes and visible labels.
-- Error messages appear inline under inputs.
-- Navigation elements (header, sidebar) appear in every layout.
-- Breakpoints at 480px, 768px, and 1024px guide responsive adjustments.
+### Applying These Principles
+- **Forms:** Label each input clearly, show error messages in red under the field, and disable the submit button until the form is valid.
+- **Navigation:** A top-nav bar in the layout component persists across pages, and links use Next.js’ `<Link>` for client-side transitions.
+- **Feedback:** Show loading spinners or skeleton screens when fetching data, and toast messages for success or error events.
 
 ---
 
 ## 3. Styling and Theming
 
-**Approach**
-- **Global Styles (`globals.css`)**: Resets, base typography, and common utility classes.
-- **Section Styles (`theme.css` in dashboard)**: Styles specific to the dashboard area (colors, layouts).
-- We follow a **BEM-inspired naming** for classes when writing new CSS to avoid conflicts and keep selectors clear.
+### Styling Approach
+- **Plain CSS with Variables:** We keep two main CSS files:
+  - `globals.css` for reset styles, typography, and layout utilities.
+  - `theme.css` for color variables and theme-specific rules.
+- **BEM Naming Convention:** We use Block–Element–Modifier for class names (e.g., `.btn`, `.btn--primary`, `.card__title`). This keeps CSS predictable and easy to maintain.
 
-**Visual Style**: Modern flat design with subtle shadows for depth. Clear spacing and large touch targets on mobile.
+### Theme Handling
+- Define all colors as CSS variables in `theme.css`. To switch themes or tweak colors, update these variables in one place.
 
-**Color Palette**
-- **Primary Blue**: #1E90FF  (buttons, highlights)
-- **Secondary Navy**: #2C3E50  (header, sidebar background)
-- **Accent Cyan**: #00CEC9  (links, hover states)
-- **Neutral Light**: #F8F9FA  (page backgrounds)
-- **Neutral Dark**: #2D3436  (text, icons)
-
-**Font**
-- **Inter** (sans-serif): Clean, modern, highly legible on screens. Fallback to system fonts like `-apple-system, BlinkMacSystemFont, sans-serif`.
-
-**Theming**
-- To keep a consistent look, all colors and font sizes are defined in CSS variables in `globals.css`:
-  ```css
-  :root {
-    --color-primary: #1E90FF;
-    --color-secondary: #2C3E50;
-    --color-accent: #00CEC9;
-    --color-bg: #F8F9FA;
-    --color-text: #2D3436;
-    --font-family: 'Inter', sans-serif;
-  }
-  ```
-- Components consume these variables for backgrounds, borders, and text.
+### Visual Style
+- **Design Style:** Modern flat design with subtle glassmorphism on dashboard cards (semi-transparent backgrounds with a slight blur).
+- **Color Palette:**
+  • `--color-primary: #4A90E2`  (blue)  
+  • `--color-secondary: #50E3C2`  (teal)  
+  • `--color-background: #F5F7FA`  (light gray)  
+  • `--color-surface: rgba(255, 255, 255, 0.8)`  (glass card)  
+  • `--color-text-primary: #333333`  
+  • `--color-text-secondary: #777777`
+- **Typography:**
+  • Font Family: `Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`  
+  • Base font size: `16px`
 
 ---
 
 ## 4. Component Structure
 
-**File Layout**
-- `/app` (top-level folder)
-  - `layout.tsx`: Global wrapper (nav, footer).
-  - `page.tsx`: Landing or redirect logic.
-  - `/sign-in`, `/sign-up`, `/dashboard`, `/api/auth`
-    - Each has its own `layout.tsx` and `page.tsx`.
-- **Common Components**: Put reusable UI pieces (buttons, inputs, cards) into a `/components` folder at the project root.
+### Organization
+- **Pages Folder (`app/`):** Each folder under `app/` that contains a `page.tsx` becomes a route.
+- **Shared Layout (`app/layout.tsx`):** Wraps every page with common headers, footers, and navigation.
+- **Components Folder (Recommendation):** Create `app/components/` for reusable pieces like `Button`, `Input`, `Card`, `Spinner`.
 
-**Reusability & Encapsulation**
-- Components are self-contained: each has its own styles (class names scoped to BEM) and behavior.
-- Shared logic (e.g., API calls) lives in `/lib` or `/hooks` so pages import only what they need.
-
-**Benefits**
-- **Easier Maintenance**: Fix a bug in one button component, and it updates everywhere.
-- **Better Team Collaboration**: Developers can own specific components or pages without stepping on each other’s code.
+### Benefits of Component-Based Architecture
+- **Reusability:** A `Button` component used everywhere ensures consistency and makes updates in one place.
+- **Maintainability:** Smaller files focused on a single UI piece are easier to understand and test.
+- **Isolation:** Changing one component rarely breaks unrelated parts of the UI.
 
 ---
 
 ## 5. State Management
 
-**Current Approach**
-- **Local State**: React `useState` and `useEffect` for form values, loading flags, and error messages.
-- **Server State**: Fetch data (e.g., dashboard JSON) directly in page components or using React Server Components.
+### Current Approach
+- **Local State:** Use React’s `useState` for form inputs and small UI toggles.
+- **Context API:** Use `React.createContext` to share authentication state (is the user logged in?) across the app.
 
-**Sharing State**
-- **React Context**: A simple auth context (`AuthContext`) holds the user’s session info, login/logout methods, and makes it available to any component.
-  - Located in `/context/AuthContext.tsx`.
-
-**Future Growth**
-- If complexity grows (deeply nested data, multiple user roles), consider:
-  - **Redux Toolkit** or **Zustand** for centralized state.
-  - Query libraries like **React Query** or **SWR** for caching and re-fetch logic.
+### Sharing State Across Components
+1. Wrap your app in an `AuthProvider` (defined in `app/context/AuthContext.tsx`).
+2. Any page or component can call `useAuth()` to read the user object or trigger login/logout.
 
 ---
 
 ## 6. Routing and Navigation
 
-**Routing Library**
-- Built into **Next.js App Router**. Each folder under `/app` becomes a route automatically.
-- Layouts (`layout.tsx`) and pages (`page.tsx`) are colocated for that route.
-
-**Protected Pages**
-- The dashboard’s `layout.tsx` checks for a valid session (via cookie or context). If missing, it issues a server-side redirect to `/sign-in`.
-
-**Navigation Structure**
-- **Header**: Present in global layout with the app logo and conditional Sign In/Sign Out links.
-- **Sidebar**: Included in `dashboard/layout.tsx` with links to dashboard sections (expandable in future).
+- **File-Based Routing:** Next.js automatically routes based on folder structure under `app/`:
+  • `app/sign-up/page.tsx` → `/sign-up`  
+  • `app/dashboard/page.tsx` → `/dashboard`
+- **Client-Side Navigation:** Use Next.js `<Link href="/dashboard"><a>Dashboard</a></Link>` for instant transitions without full reloads.
+- **Protected Routes:** Redirect users who aren’t logged in from `/dashboard` back to `/sign-in` via a small guard in `layout.tsx` or a custom hook.
 
 ---
 
 ## 7. Performance Optimization
 
-1. **Code Splitting**: Next.js automatically breaks code by route. Users only load JS needed for the current page.
-2. **Lazy Loading**: For large components (charts, maps), wrap with `next/dynamic` to load them only when needed.
-3. **Image Optimization**: Use Next.js `<Image>` component to serve responsive, compressed images.
-4. **Caching**:
-   - Static assets (CSS, fonts) use long cache headers.
-   - API responses can be cached or ISR (Incremental Static Regeneration) applied.
-5. **Minification & Compression**: Next.js production builds automatically minify JS and CSS, and enable Brotli/Gzip on the CDN.
+### Key Strategies
+1. **Code Splitting:** Next.js automatically splits page code so users only download what they need for that route.
+2. **Lazy Loading Components:** Use `next/dynamic` for heavy or rarely used components (e.g., charts).
+3. **Image Optimization:** Use Next.js `<Image>` component; it serves appropriately sized images and lazy-loads by default.
+4. **Static Generation:** Where possible (e.g., landing page), use static generation (`getStaticProps` under the hood) to serve pre-built HTML.
+5. **Asset Minification:** Next.js bundles and minifies JS/CSS automatically in production.
 
-These steps ensure fast page loads and smooth interactions.
+### Benefits
+- **Faster Load Times:** Only necessary code and assets are sent to the browser.
+- **Better User Experience:** Quick initial paint and smooth interactions on navigation.
 
 ---
 
 ## 8. Testing and Quality Assurance
 
-**Unit Tests**
-- **Jest** + **React Testing Library** for components and utility functions.
-- Example: test that the Sign In form shows an error message when fields are empty.
+### Testing Strategy
+1. **Unit Tests:** Test individual components and utility functions with Jest and React Testing Library.
+2. **Integration Tests:** Verify how multiple components work together (e.g., form submission flow).
+3. **End-to-End (E2E) Tests:** Use Cypress or Playwright to simulate real user journeys (sign-up → sign-in → dashboard).
 
-**Integration Tests**
-- Combine multiple components and hooks; test API calls with **msw** (Mock Service Worker).
-
-**End-to-End (E2E) Tests**
-- **Cypress** or **Playwright** to simulate real user flows: signing up, logging in, and viewing the dashboard.
-
-**Linting & Formatting**
-- **ESLint** enforces code style and catches common bugs.
-- **Prettier** applies consistent formatting.
-- **Git Hooks** (via Husky) run linting/tests before each commit.
-
-**Continuous Integration (CI)**
-- **GitHub Actions** runs tests and lint on each pull request, preventing regressions.
+### Tools and Frameworks
+- **Jest:** Fast unit testing for JavaScript/TypeScript.
+- **@testing-library/react:** Encourages testing actual user interactions.
+- **Cypress:** Automate browser testing for critical flows.
+- **ESLint & Prettier:** Enforce consistent code style and catch errors early.
 
 ---
 
 ## 9. Conclusion and Overall Frontend Summary
 
-The `codeguide-starter` frontend is built on modern, well-established tools—Next.js, React, and TypeScript—and follows clear principles around usability, accessibility, and maintainability. Its file-based structure, component-driven approach, and CSS-variable theming keep things organized and consistent.
+The **roblox-modern-gui-hub** frontend is built with scalability, maintainability, and a great user experience in mind. By leveraging Next.js, React, and TypeScript, we have:
+- A clear, file-based routing system that’s easy to extend.
+- A component-based architecture that keeps code organized and reusable.
+- A consistent, accessible, and responsive UI using a modern flat style with glassmorphism touches.
+- Simple state management via `useState` and React Context, with room to grow.
+- Built-in performance optimizations and a solid testing setup to keep quality high.
 
-Key takeaways:
-- **Scalable Structure**: Add new features by creating new folders under `app/` without touching a central router.
-- **Component Reuse**: Shared UI pieces live in one place, making updates quick and error-free.
-- **Simple Styling**: Global and section-specific CSS, underpinned by CSS variables, ensures a unified look.
-- **Smooth Performance**: Next.js automatic optimizations plus best practices like lazy loading and caching.
-- **Quality Assurance**: A testing plan that covers unit, integration, and E2E scenarios, enforced by CI.
-
-With these guidelines, any developer coming into the project can understand how the pieces fit together, how to follow existing patterns, and how to keep the app fast, reliable, and easy to grow.
+Following these guidelines makes it straightforward for new developers to jump in and for existing contributors to maintain a healthy, user-friendly application.

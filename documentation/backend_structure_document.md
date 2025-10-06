@@ -1,179 +1,189 @@
-# Backend Structure Document
+# Backend Structure Document for roblox-modern-gui-hub
 
-This document outlines the backend architecture, hosting, and infrastructure for the **codeguide-starter** project. It uses plain language so anyone can understand how the backend is set up and how it supports the application.
+This document outlines the backend setup for the **roblox-modern-gui-hub** project. It is written in plain language so that anyone—technical or non-technical—can understand how the backend works, how data flows, and which components keep it running smoothly.
 
 ## 1. Backend Architecture
 
-- **Framework and Design Pattern**
-  - We use **Next.js API Routes** to handle all server-side logic. These routes live alongside the frontend code in the same repository, making development and deployment simpler.
-  - The backend follows a **layered pattern**:
-    1. **API Layer**: Receives requests (login, registration, data fetch).  
-    2. **Service Layer**: Contains the core business logic (user validation, password hashing).  
-    3. **Data Access Layer**: Talks to the database via a simple ORM (e.g., Prisma or TypeORM).
+**Overall Design**  
+- We use **Next.js API Routes** to handle all backend logic. Each file under `app/api/` becomes an HTTP endpoint.  
+- The code runs on a **Node.js** runtime with **TypeScript** for type safety and cleaner code.
 
-- **Scalability**
-  - Stateless API routes can scale horizontally—new instances can spin up on demand.  
-  - We can add caching or a message queue (e.g., Redis or RabbitMQ) without changing the core code.
+**Key Patterns and Frameworks**  
+- **File-based routing:** URL paths map directly to files in `app/api/`.  
+- **Service layer pattern:** Business logic (authentication, data fetch) sits in separate service modules, keeping endpoints thin.  
+- **Repository or ORM layer (e.g., Prisma):** Interacts with the database in a structured way.
 
-- **Maintainability**
-  - Code for each feature is grouped by route (authentication, dashboard).  
-  - A service layer separates complex logic from request handling.
-
-- **Performance**
-  - Lightweight Node.js handlers keep response times low.  
-  - Future use of database connection pooling and Redis for caching repeated queries.
+**Scalability, Maintainability, Performance**  
+- **Serverless functions:** Each API route scales independently based on demand.  
+- **Modular code:** Splitting logic into services and database modules makes it easy to add features or fix bugs.  
+- **Cold-start optimizations:** We keep functions small and lean for faster startup.
 
 ## 2. Database Management
 
-- **Database Choice**
-  - We recommend **PostgreSQL** for structured data and reliable transactions.  
-  - In-memory caching can be added later with **Redis** for session tokens or frequently read data.
+**Technology Choices**  
+- Relational database: **PostgreSQL** (SQL).  
+- Data access via an ORM such as **Prisma** or **TypeORM** to simplify queries and schema migrations.
 
-- **Data Storage and Access**
-  - Use an ORM like **Prisma** or **TypeORM** to map JavaScript/TypeScript objects to database tables.
-  - Connection pooling ensures efficient use of database connections under load.
-  - Migrations track schema changes over time, keeping development, staging, and production in sync.
+**Data Structure and Access**  
+- **Users table:** Stores user credentials and profile data.  
+- **Sessions or tokens table:** Tracks active login sessions or issued JWTs.  
+- **Dashboard data:** Could be stored in dedicated tables or fetched from external services.  
 
-- **Data Practices**
-  - Passwords are never stored in plain text—they are salted and hashed with **bcrypt** before saving.
-  - All outgoing data is typed and validated to prevent malformed records.
+**Data Management Practices**  
+- **Migrations:** Keep schema changes in version-controlled migration files.  
+- **Backups:** Automated daily backups of production data.  
+- **Connection pooling:** Reuse database connections to improve performance.
 
 ## 3. Database Schema
 
-### Human-Readable Format
+Below is a human-readable overview of the main tables and then an example SQL schema for PostgreSQL.
 
-- **Users**
-  - **id**: Unique identifier  
-  - **email**: User’s email address (unique)  
-  - **password_hash**: Securely hashed password  
-  - **created_at**: Account creation timestamp
+User table (stores account info)  
+• id: unique identifier  
+• username: user’s chosen name  
+• email: user’s email address  
+• password_hash: hashed password  
+• created_at: timestamp of account creation  
+• updated_at: timestamp of last profile change
 
-- **Sessions**
-  - **id**: Unique session record  
-  - **user_id**: Links to a user  
-  - **token**: Random string for authentication  
-  - **expires_at**: When the token stops working  
-  - **created_at**: When the session was created
+Session table (tracks login sessions)  
+• id: unique identifier  
+• user_id: links to users.id  
+• token: JWT or session token  
+• created_at: when session was created  
+• expires_at: when session ends
 
-- **DashboardItems** *(optional for dynamic data)*
-  - **id**: Unique record  
-  - **title**: Item title  
-  - **content**: Item details  
-  - **created_at**: When the item was added
-
-### SQL Schema (PostgreSQL)
+Example SQL (PostgreSQL):
 ```sql
--- Users table
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+  username VARCHAR(50) UNIQUE NOT NULL,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
 );
 
--- Sessions table
 CREATE TABLE sessions (
   id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  token VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
--- Dashboard items table
-CREATE TABLE dashboard_items (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  content TEXT,
-  created_at TIMESTAMPTZ DEFAULT now()
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW(),
+  expires_at TIMESTAMP NOT NULL
 );
 ```  
+Additional tables (e.g., profile settings, dashboard items) can follow the same pattern.
 
 ## 4. API Design and Endpoints
 
-- **Approach**: We follow a **RESTful** style, grouping related endpoints under `/api` directories.
+We follow a RESTful approach using Next.js API Routes. All data is exchanged as JSON.
 
-- **Key Endpoints**
-  - `POST /api/auth/register`  
-    • Accepts `{ email, password }`  
-    • Creates a new user and issues a session token  
-  - `POST /api/auth/login`  
-    • Accepts `{ email, password }`  
-    • Verifies credentials and returns a session token  
-  - `POST /api/auth/logout`  
-    • Invalidates the session token on the server  
-  - `GET /api/dashboard/data`  
-    • Requires a valid session  
-    • Returns user-specific data or dashboard items  
+**Authentication Endpoints**  
+- **POST /api/auth/register**  
+  • Purpose: Create a new user account.  
+  • Input: username, email, password.  
+  • Output: success message or error.
 
-- **Communication**
-  - Frontend sends JSON requests; backend replies with JSON and appropriate HTTP status codes.  
-  - Protected routes check for a valid session token (in cookies or Authorization header).
+- **POST /api/auth/login**  
+  • Purpose: Validate credentials and issue a session or JWT.  
+  • Input: email, password.  
+  • Output: auth token (in cookie or JSON response).
+
+- **POST /api/auth/logout**  
+  • Purpose: Invalidate the current session.  
+  • Input: session token or cookie.  
+  • Output: success message.
+
+**User Profile Endpoint**  
+- **GET /api/user/profile**  
+  • Purpose: Fetch the logged-in user’s profile data.  
+  • Requires valid auth token.  
+  • Output: id, username, email, and any profile settings.
+
+**Dashboard Data Endpoint**  
+- **GET /api/dashboard/data**  
+  • Purpose: Return dynamic data for the user dashboard.  
+  • Input: optional filters (e.g., user_id).  
+  • Output: JSON with stats, user-specific items, or external API results.
+
+Endpoints ensure clear request/response schemas and consistent error formats.
 
 ## 5. Hosting Solutions
 
-- **Cloud Provider**:  
-  - **Vercel** (recommended) offers seamless Next.js deployments, auto-scaling, and built-in CDN.  
-  - Alternatively, **Netlify** or any Node.js-capable host will work.
+**Primary Hosting: Vercel**  
+- **Serverless functions:** Next.js API Routes deploy automatically as serverless functions.  
+- **Global CDN:** All static assets (JS, CSS) are served via a worldwide content network.  
+- **Automatic scaling:** Vercel spins up new instances as traffic grows.
 
-- **Benefits**
-  - **Reliability**: Global servers and failover across regions.  
-  - **Scalability**: Auto-scale serverless functions based on traffic.  
-  - **Cost-Effectiveness**: Pay-per-use model means low cost for small projects.
+**Alternative / Hybrid**  
+- **AWS:** Use Elastic Beanstalk or Lambda + API Gateway.  
+- **Azure:** App Service or Functions.  
+- **On-premises:** Less common for this project type; would require manual load balancers and deployment pipelines.
+
+_Why Vercel?_  
+- Zero-config deployment for Next.js  
+- Built-in SSL  
+- Pay-as-you-go scaling
 
 ## 6. Infrastructure Components
 
-- **Load Balancer**
-  - Provided by the hosting platform—distributes API requests across function instances.
+**Load Balancer**  
+- Provided out-of-the-box by Vercel or cloud provider.  
+- Distributes incoming requests evenly across serverless instances.
 
-- **CDN (Content Delivery Network)**
-  - Vercel’s global edge network caches static assets (CSS, JS, images) for faster page loads.
+**Caching**  
+- **Redis** (or in-memory store) for session data or rate-limiting counters.  
+- **Edge caching:** Vercel caches responses at the CDN level for public endpoints.
 
-- **Caching**
-  - **Redis** (optional) for session storage or caching dashboard queries to reduce database load.
+**Content Delivery Network (CDN)**  
+- Static assets (images, CSS, JS) served from edge locations.  
+- Reduces latency for users around the world.
 
-- **Object Storage**
-  - For file uploads or backups, integrate with AWS S3 or similar services.
-
-- **Message Queue**
-  - In future, use **RabbitMQ** or **Kafka** for background tasks (e.g., email notifications).
+**Environment Management**  
+- Environment variables (e.g., database URL, JWT secret) stored securely in the hosting platform.
 
 ## 7. Security Measures
 
-- **Authentication & Authorization**
-  - Passwords hashed with **bcrypt** and salted.  
-  - Session tokens stored in secure, HttpOnly cookies or Authorization headers.  
-  - Protected endpoints verify tokens before proceeding.
+**Authentication & Authorization**  
+- **JWT or HttpOnly cookies** for session management.  
+- Role-based checks in API routes to protect sensitive operations.
 
-- **Data Encryption**
-  - **HTTPS/TLS** encrypts data in transit.  
-  - Database connections use SSL to encrypt data between the app and the database.
+**Data Protection**  
+- **HTTPS everywhere:** All traffic is encrypted in transit.  
+- **Password hashing:** Using **bcrypt** or **argon2** before storing.  
+- **SQL injection prevention:** ORM parameter binding or prepared statements.
 
-- **Input Validation**
-  - Every incoming request is validated (e.g., valid email format, password length) to prevent SQL injection or other attacks.
+**Additional Practices**  
+- **Rate limiting:** Prevent brute-force attacks on login.  
+- **Input validation & sanitization:** Using libraries like `zod` or `Joi`.  
+- **Security headers:** Enforce CSP, HSTS, XSS protection via middleware or hosting defaults.
 
-- **Web Security Best Practices**
-  - Enable **CORS** policies to limit allowed origins.  
-  - Use **CSRF tokens** or same-site cookies to prevent cross-site requests.  
-  - Set secure headers with **Helmet** or a similar middleware.
+**Compliance**  
+- GDPR-ready: Users can request data export or deletion.  
+- Regular audits of dependencies for vulnerabilities.
 
 ## 8. Monitoring and Maintenance
 
-- **Performance Monitoring**
-  - Integrate **Sentry** or **LogRocket** for real-time crash reporting and performance tracing.  
-  - Use Vercel’s built-in analytics to track request latencies and error rates.
+**Performance & Error Monitoring**  
+- **Sentry** or **Datadog** for real-time error tracking and performance metrics.  
+- **Vercel Analytics** for traffic patterns and function invocations.
 
-- **Logging**
-  - Structured logs (JSON) for all API requests and errors, shipped to a log management service like **Datadog** or **Logflare**.
+**Logging**  
+- Structured logs (JSON) written to a centralized service (e.g., LogDNA, CloudWatch).  
+- Alerting on 5xx error spikes or slow responses.
 
-- **Health Checks**
-  - Define a `/health` endpoint that returns a 200 status if the service is up and the database is reachable.
-
-- **Maintenance Strategies**
-  - Automated migrations run on deploy to keep the database schema up to date.  
-  - Scheduled dependency audits and security scans (e.g., `npm audit`).
-  - Regular backups of the database (daily or weekly depending on usage).
+**Maintenance Strategies**  
+- **Scheduled backups:** Nightly database backups with retention policy.  
+- **Health checks:** Automated pings to critical endpoints with alerting.  
+- **Dependency updates:** Regularly run `npm audit` and update vulnerable packages.
 
 ## 9. Conclusion and Overall Backend Summary
 
-The backend for **codeguide-starter** is built on Next.js API Routes and Node.js, paired with PostgreSQL for data and optional Redis for caching. It follows a clear layered architecture that keeps code easy to maintain and extend. With RESTful endpoints for authentication and data, secure practices like password hashing and HTTPS, and hosting on Vercel for scalability and global performance, this setup meets the project’s goals for a fast, secure, and developer-friendly foundation. Future enhancements—such as background job queues, advanced monitoring, or richer data models—can be added without disrupting the core structure.
+The **roblox-modern-gui-hub** backend is built on Next.js API Routes, offering a simple yet powerful serverless architecture. With PostgreSQL at its core, the system manages user data securely and efficiently. Key features include:
+
+- A clear, RESTful API for authentication, user profiles, and dashboard data.  
+- Automatic scaling and global distribution via Vercel, ensuring fast and reliable performance worldwide.  
+- Robust security measures—SSL, password hashing, rate limiting, and input validation—to protect user information.  
+- Monitoring and maintenance practices that keep the system healthy and responsive.
+
+Together, these components deliver a backend that is easy to understand, straightforward to maintain, and built to grow with user demand.
